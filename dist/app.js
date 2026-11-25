@@ -5,7 +5,7 @@ import {quietCut} from './segments.mjs';
 import {joinNumbers} from './numbers.mjs';
 const $=s=>document.querySelector(s),v=$('#video'),file=$('#file'),btn=$('#generate'),status=$('#status'),layer=$('.type'),choices=$('#choices');
 let url,groups=[],active=-1,worker,serial=0;
-file.onchange=()=>{const f=file.files[0];if(!f)return;serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;generateCaptions()};
+file.onchange=()=>{const f=file.files[0];if(!f)return;$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");$('.timeline').hidden=true;$('.timeline').open=false;document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;generateCaptions()};
 let checkpoint, cancelJob;
 btn.onclick=generateCaptions;
 async function generateCaptions(){
@@ -94,10 +94,10 @@ async function generateCaptions(){
     }
     check();
     groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;
-    updateTranscript();draw();download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
+    updateTranscript();draw();document.body.classList.toggle('has-captions',groups.length>0);$('.timeline').hidden=!groups.length;download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
     status.textContent='Processed the full audio track ('+Math.ceil(duration)+'s). '+(groups.length?'Captions ready.':'No timed words found.')+(state.gaps.length?' Check caption coverage at '+state.gaps.map(([a,b])=>Math.floor(a)+'–'+Math.ceil(b)+'s').join(', ')+'.':'')+(state.untimed.length?' Recognized words without usable start times: '+state.untimed.join(' '):'');
   }catch(error){
-    if(job===serial)btn.textContent='Retry captions';
+    if(job===serial){btn.textContent='Retry captions'}
     if(job===serial)status.textContent='Stopped at '+Math.floor(checkpoint?.until??0)+'s. '+error.message+' Click Retry captions to continue.';
   }finally{
     input?.dispose();
@@ -586,11 +586,20 @@ function gallery(){
     const b=document.createElement('button'),canvas=document.createElement('canvas');
     b.dataset.name=s.name;b.setAttribute('aria-pressed',String(originalStyle===s));canvas.width=360;canvas.height=216;
     canvas.setAttribute('aria-hidden','true');b.append(canvas,document.createTextNode(s.name));b.onclick=()=>{applyStyle(s);$('#libraryDialog').close()};$('#styleGallery').append(b);
-    const render=()=>{
+    const render=(time)=>{
       const ctx=canvas.getContext('2d');ctx.fillStyle='#141416';ctx.fillRect(0,0,360,216);
       const a={...s.art,position:.51},g=sampleGroup(a);
-      paint(ctx,360,216,a,g,Math.max(.7,g.words.length-.25),{overall:s.overall/100*1.28,focusSize:s.focusSize/100,normalSize:s.normalSize/100,focusAlpha:s.focusAlpha/100,normalAlpha:s.normalAlpha/100,focusColor:a.color,normalColor:s.normalColor,accentColor:s.accentColor,tint:s.tint,motion:'none'});
+      paint(ctx,360,216,a,g,time??Math.max(.7,g.words.length-.25),{overall:s.overall/100*1.28,focusSize:s.focusSize/100,normalSize:s.normalSize/100,focusAlpha:s.focusAlpha/100,normalAlpha:s.normalAlpha/100,focusColor:a.color,normalColor:s.normalColor,accentColor:s.accentColor,tint:s.tint,motion:'none',effects:s.roles,end:g.words.length});
     };
+    let frame;
+    const stop=()=>{cancelAnimationFrame(frame);render()};
+    function play(){
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      cancelAnimationFrame(frame);const start=performance.now(),duration=sampleGroup(s.art).words.length;
+      function tick(now){if(!b.isConnected)return;const t=(now-start)/1000;if(t>=duration){stop();return}render(t);frame=requestAnimationFrame(tick)}
+      frame=requestAnimationFrame(tick);
+    }
+    b.onpointerenter=play;b.onfocus=play;b.onblur=stop;b.onpointerleave=stop;
     render();Promise.all([s.art.normal,s.art.focus,s.art.accent||s.art.normal].map(f=>document.fonts.load(font(f,32)))).then(()=>{if(b.isConnected)render()});
   }
 }
@@ -619,9 +628,6 @@ function props(){
   const color=field('Accent color',document.createElement('input'));section("Colors").append(color.parentElement);color.type='color';color.value=a.accentColor||'#ffffff';
   color.oninput=()=>{a.accentColor=color.value;paintPreview()};
 }
-$('#customize').onclick=()=>{
-  const area=$('#advanced');area.hidden=!area.hidden;$('#customize').setAttribute('aria-expanded',String(!area.hidden));props();
-};
 $('#resetStyle').onclick=()=>{if(originalStyle)applyStyle(originalStyle);else applyStyle(library[0])};
 $('#saveStyle').onclick=()=>{
   const name=prompt('Name your custom caption style');if(!name?.trim())return;
@@ -649,10 +655,10 @@ v.addEventListener('timeupdate',()=>{
  }
 });
 v.addEventListener('loadedmetadata',()=>{
- $('#dimensions').textContent=v.videoWidth+' × '+v.videoHeight;
+
  $('#projectTitle').textContent=file.files[0]?.name||'Untitled project';
 });
-$('#customize').onclick=()=>{document.querySelector('[aria-controls="adjust"]').click();props()};
+$('#replaceVideo').onclick=()=>file.click();
 $('#browse').onclick=()=>{gallery();$('#searchStyles').value='';$('#libraryDialog').showModal()};
 $('#closeLibrary').onclick=()=>$('#libraryDialog').close();
 function searchStyles(){
@@ -668,7 +674,21 @@ gallery();
 for(const i of [0,12,20,40]){
  const source=$('#styleGallery').children[i],card=source.cloneNode(true);
  card.querySelector('canvas').getContext('2d').drawImage(source.querySelector('canvas'),0,0);
- card.onclick=()=>applyStyle(library[i]);$('#quick').append(card);
+ card.onclick=()=>{applyStyle(library[i]);if(groups.length){if(v.ended)v.currentTime=groups[0].words[0].timestamp[0];v.play().catch(()=>{})}};$('#quick').append(card);
  document.fonts.ready.then(()=>card.querySelector('canvas').getContext('2d').drawImage(source.querySelector('canvas'),0,0));
 }
 applyStyle(library.find(s=>s.name===new URLSearchParams(location.search).get("style"))||library[12]);
+
+if(location.hash==='#styles') $('#browse').click();
+
+$('#chooseFile').onclick=()=>file.click();
+const dropArea=$('#dropArea');
+dropArea.ondragover=e=>{e.preventDefault();dropArea.classList.add('dragging')};
+dropArea.ondragleave=()=>dropArea.classList.remove('dragging');
+dropArea.ondrop=e=>{
+  e.preventDefault();dropArea.classList.remove('dragging');
+  const clip=e.dataTransfer.files[0];
+  if(!clip)return;
+  const transfer=new DataTransfer();transfer.items.add(clip);file.files=transfer.files;
+  file.dispatchEvent(new Event('change',{bubbles:true}));
+};
