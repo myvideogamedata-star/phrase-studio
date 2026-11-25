@@ -1,0 +1,56 @@
+
+@font-face{font-family:"Allison";font-style:normal;font-weight:400;src:url("fonts/allison400.woff2");font-display:swap}
+@font-face{font-family:"Archivo Black";font-style:normal;font-weight:400;src:url("fonts/archivoblack400.woff2");font-display:swap}
+@font-face{font-family:"Bangers";font-style:normal;font-weight:400;src:url("fonts/bangers400.woff2");font-display:swap}
+@font-face{font-family:"Bebas Neue";font-style:normal;font-weight:400;src:url("fonts/bebasneue400.woff2");font-display:swap}
+@font-face{font-family:"Bodoni Moda";font-style:italic;font-weight:700;src:url("fonts/bodonimoda700i.woff2");font-display:swap}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:700;src:url("fonts/caveat700.woff2");font-display:swap}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:500;src:url("fonts/dmsans500.woff2");font-display:swap}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:700;src:url("fonts/dmsans700.woff2");font-display:swap}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:900;src:url("fonts/fraunces900i.woff2");font-display:swap}
+@font-face{font-family:"Great Vibes";font-style:normal;font-weight:400;src:url("fonts/greatvibes400.woff2");font-display:swap}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;src:url("fonts/inter500.woff2");font-display:swap}
+@font-face{font-family:"Kalam";font-style:normal;font-weight:400;src:url("fonts/kalam400.woff2");font-display:swap}
+@font-face{font-family:"Kalam";font-style:normal;font-weight:700;src:url("fonts/kalam700.woff2");font-display:swap}
+@font-face{font-family:"League Spartan";font-style:normal;font-weight:900;src:url("fonts/leaguespartan900.woff2");font-display:swap}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:500;src:url("fonts/manrope500.woff2");font-display:swap}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:700;src:url("fonts/manrope700.woff2");font-display:swap}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:800;src:url("fonts/manrope800.woff2");font-display:swap}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:500;src:url("fonts/montserrat500.woff2");font-display:swap}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:700;src:url("fonts/montserrat700.woff2");font-display:swap}
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:800;src:url("fonts/montserrat800.woff2");font-display:swap}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:700;src:url("fonts/oswald700.woff2");font-display:swap}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:500;src:url("fonts/outfit500.woff2");font-display:swap}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:700;src:url("fonts/outfit700.woff2");font-display:swap}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:900;src:url("fonts/outfit900.woff2");font-display:swap}
+@font-face{font-family:"Pacifico";font-style:normal;font-weight:400;src:url("fonts/pacifico400.woff2");font-display:swap}
+@font-face{font-family:"Permanent Marker";font-style:normal;font-weight:400;src:url("fonts/permanentmarker400.woff2");font-display:swap}
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:400;src:url("fonts/playfairdisplay400i.woff2");font-display:swap}
+@font-face{font-family:"Playfair Display";font-style:italic;font-weight:700;src:url("fonts/playfairdisplay700i.woff2");font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:500;src:url("fonts/plusjakartasans500.woff2");font-display:swap}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:500;src:url("fonts/poppins500.woff2");font-display:swap}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:600;src:url("fonts/poppins600.woff2");font-display:swap}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:800;src:url("fonts/poppins800.woff2");font-display:swap}
+@font-face{font-family:"Roboto Slab";font-style:normal;font-weight:500;src:url("fonts/robotoslab500.woff2");font-display:swap}
+@font-face{font-family:"Roboto Slab";font-style:normal;font-weight:800;src:url("fonts/robotoslab800.woff2");font-display:swap}
+@font-face{font-family:"Sora";font-style:normal;font-weight:800;src:url("fonts/sora800.woff2");font-display:swap}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500;src:url("fonts/spacegrotesk500.woff2");font-display:swap}
+@font-face{font-family:"Urbanist";font-style:normal;font-weight:500;src:url("fonts/urbanist500.woff2");font-display:swap}
+@font-face{font-family:"Urbanist";font-style:normal;font-weight:900;src:url("fonts/urbanist900.woff2");font-display:swap}
+@font-face{font-family:"Cabinet Grotesk";font-style:normal;font-weight:500;src:url("fonts/cabinetgrotesk500.woff2");font-display:swap}
+@font-face{font-family:"Clash Display";font-style:normal;font-weight:700;src:url("fonts/clashdisplay700.woff2");font-display:swap}
+@font-face{font-family:"General Sans";font-style:normal;font-weight:500;src:url("fonts/generalsans500.woff2");font-display:swap}
+@font-face{font-family:"Abril Fatface";font-style:normal;font-weight:400;src:url("fonts/abrilfatface400.woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:800;src:url("fonts/barlowcondensed800.woff2");font-display:swap}
+@font-face{font-family:"Geist";font-style:normal;font-weight:500;src:url("fonts/geist500.woff2");font-display:swap}
+@font-face{font-family:"Geist";font-style:normal;font-weight:700;src:url("fonts/geist700.woff2");font-display:swap}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;src:url("fonts/inter600.woff2");font-display:swap}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;src:url("fonts/inter700.woff2");font-display:swap}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:600;src:url("fonts/manrope600.woff2");font-display:swap}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:500;src:url("fonts/oswald500.woff2");font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:700;src:url("fonts/plusjakartasans700.woff2");font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:800;src:url("fonts/plusjakartasans800.woff2");font-display:swap}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:700;src:url("fonts/poppins700.woff2");font-display:swap}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:900;src:url("fonts/poppins900.woff2");font-display:swap}
+@font-face{font-family:"Sora";font-style:normal;font-weight:500;src:url("fonts/sora500.woff2");font-display:swap}
+@font-face{font-family:"Urbanist";font-style:normal;font-weight:700;src:url("fonts/urbanist700.woff2");font-display:swap}

@@ -1,0 +1,19 @@
+@font-face{font-family:Anton;src:url(fonts/anton.font);font-display:swap}
+@font-face{font-family:Yellowtail;src:url(fonts/yellowtail.font);font-display:swap}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#presets button{padding:9px;background:#eff1f0;color:#303534;border:2px solid transparent;border-radius:9px}
+#presets button[aria-pressed=true]{border-color:#343e39;background:white}
+[data-look=mint] .hero{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:-.025em}
+[data-look=script] .hero{font-family:Yellowtail,cursive;font-weight:400;letter-spacing:0}
+.type[data-look=mint]>.small:first-child,.type[data-look=script]>.small:first-child{text-align:left}
+.type[data-look=mint]>.small:last-child,.type[data-look=script]>.small:last-child{text-align:right}
+.type:is([data-look=box],[data-look=paper],[data-look=underline]){display:flex;justify-content:center;align-items:baseline;gap:.3em}
+.type:is([data-look=box],[data-look=paper],[data-look=underline])>div{left:auto;transform:none;flex:none;min-height:0}
+.type:is([data-look=box],[data-look=paper],[data-look=underline])>div:empty{display:none}
+.type[data-look=box] .hero span{background:#ffc247;padding:0 .18em;border-radius:.2em;text-shadow:none}
+
+.type[data-look=kinetic]>div{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;text-align:left;line-height:1.02;letter-spacing:-.02em}
+.type[data-look=paper] span{padding:0 .16em;background:#a8482d;text-shadow:none;font-family:Georgia,serif;font-weight:700}
+.type[data-look=paper] .hero span{background:#ffe2ac}
+.type[data-look=underline]>div{font-family:Yellowtail,cursive;font-weight:400;letter-spacing:0}
+.type[data-look=underline] .hero span{border-bottom:.06em solid #ff5140}
