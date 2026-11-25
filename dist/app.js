@@ -549,6 +549,7 @@ function controlValue(selector,value){
   el.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function applyStyle(src){
+  try{const old=JSON.parse(localStorage.getItem('phrase-recent')||'[]');localStorage.setItem('phrase-recent',JSON.stringify([src.name,...old.filter(n=>n!==src.name)].slice(0,12)))}catch{}
   originalStyle=src;
   const s=copyStyle(src);
   selectedArt={...s.art,accentColor:s.accentColor};
@@ -597,6 +598,11 @@ const fontChoices=[...new Set([...library.flatMap(s=>[s.art.normal,s.art.focus])
 function props(){
   const box=$('#presetProps');box.replaceChildren();if(!selectedArt)return;
   const a=selectedArt;
+  function section(name){
+    let group=Array.from(box.children).find(el=>el.dataset.group===name);
+    if(!group){group=document.createElement('details');group.dataset.group=name;group.name='preset-section';const heading=document.createElement('summary');heading.textContent=name;group.append(heading);box.append(group)}
+    return group;
+  }
   for(const [title,key,choices,initial] of [
     ['Supporting font','normal',fontChoices],['Emphasis font','focus',fontChoices],['Accent font','accent',fontChoices,a.normal],
     ['Layout','layout',[...new Set(arrangements.map(x=>x.layout))]],['Alignment','align',['Preset','Left','Center','Right'],'Preset'],
@@ -604,13 +610,13 @@ function props(){
     ['Line spacing','spacing',[.7,1,1.3,1.6,2],1],['Tracking','tracking',[0,.5,1,2,3],0],['Vertical position','position',[.25,.4,.5,.6,.74,.85],.74],
     ['Shadow','shadow',[0,2,4,8],0],['Stroke','stroke',[0,.5,1,2],0],['Background','background',['transparent','#171719','#f3ded0','#924425'],'transparent']
   ]){
-    const select=field(title,document.createElement('select'));box.append(select.parentElement);
+    const select=field(title,document.createElement('select'));section(['normal','focus','accent','ratio','accentSize','tracking'].includes(key)?'Typography':key==='position'?'Position':['stroke','shadow','background'].includes(key)?'Appearance':'Layout').append(select.parentElement);
     const current=a[key]??initial;
     [...new Set([...choices,current])].filter(v=>v!==undefined).forEach(v=>select.add(new Option(String(v).replace(':',' · '),String(v))));
     select.value=String(current);
     select.onchange=()=>{a[key]=typeof choices[0]==='number'?Number(select.value):select.value;paintPreview();if(['normal','focus','accent'].includes(key))document.fonts.load(font(a[key],40)).then(paintPreview)};
   }
-  const color=field('Accent color',document.createElement('input'));box.append(color.parentElement);color.type='color';color.value=a.accentColor||'#ffffff';
+  const color=field('Accent color',document.createElement('input'));section("Colors").append(color.parentElement);color.type='color';color.value=a.accentColor||'#ffffff';
   color.oninput=()=>{a.accentColor=color.value;paintPreview()};
 }
 $('#customize').onclick=()=>{
@@ -665,4 +671,4 @@ for(const i of [0,12,20,40]){
  card.onclick=()=>applyStyle(library[i]);$('#quick').append(card);
  document.fonts.ready.then(()=>card.querySelector('canvas').getContext('2d').drawImage(source.querySelector('canvas'),0,0));
 }
-applyStyle(library[12]);
+applyStyle(library.find(s=>s.name===new URLSearchParams(location.search).get("style"))||library[12]);
