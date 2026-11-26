@@ -14,11 +14,33 @@ function persist(media){
     panel:document.querySelector('.rail [aria-pressed=true]')?.getAttribute('aria-controls'),message:status.textContent};
   writeDraft(state,media).catch(()=>{$('#draftWarning').hidden=false});
 }
-file.onchange=()=>{
-  if(!file.files[0])return;
-  draftId=crypto.randomUUID();phase='processing';openVideo(file.files[0]);persist(file.files[0]);generateCaptions();
+let activeFile, selection=0;
+function videoDuration(clip){
+  return new Promise((resolve,reject)=>{
+    const probe=document.createElement('video'),src=URL.createObjectURL(clip);
+    const finish=()=>{
+      const duration=probe.duration;
+      clearTimeout(timer);probe.onloadedmetadata=probe.onerror=null;
+      probe.removeAttribute('src');probe.load();URL.revokeObjectURL(src);
+      if(Number.isFinite(duration)&&duration>0)resolve(duration);
+      else reject(Error('Could not read the video duration. Try another video.'));
+    };
+    const timer=setTimeout(finish,15000);
+    probe.preload='metadata';probe.onloadedmetadata=probe.onerror=finish;probe.src=src;
+  });
+}
+file.onchange=async()=>{
+  const clip=file.files[0],request=++selection;
+  if(!clip)return;
+  file.value='';
+  const notice=$('#uploadNotice');notice.hidden=true;
+  try{
+    await videoDuration(clip);
+    if(request!==selection)return;
+    draftId=crypto.randomUUID();phase='processing';openVideo(clip);persist(clip);generateCaptions();
+  }catch(error){if(request===selection){notice.textContent=error.message;notice.hidden=false}}
 };
-function openVideo(f){$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;}
+function openVideo(f){activeFile=f;++selection;$('#uploadNotice').hidden=true;$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;}
 function busy(title,detail='',percent=null){
   const panel=$('#busyPanel'),bar=$('#busyProgress');
   panel.hidden=!title;
@@ -30,7 +52,7 @@ let checkpoint, cancelJob;
 btn.onclick=generateCaptions;
 async function generateCaptions(){
   const job=serial;
-  const selected=file.files[0];
+  const selected=activeFile;
   if(!selected||btn.disabled)return;
   phase='processing';persist();btn.textContent='Generating…';
   btn.disabled=true;
@@ -53,7 +75,7 @@ async function generateCaptions(){
     // Decode short clips once using the browser's media decoder. This avoids
     // seeking into the compressed track separately at every chunk boundary.
     let nativeAudio,sink,duration;
-    if(Number.isFinite(v.duration)&&v.duration<=180&&selected.size<=96*1024*1024){
+    if(Number.isFinite(v.duration)&&v.duration<=300&&selected.size<=96*1024*1024){
       const context=new AudioContext({sampleRate:16000});
       try{nativeAudio=await context.decodeAudioData(await selected.arrayBuffer())}
       catch(error){check()}
@@ -107,7 +129,7 @@ async function generateCaptions(){
         });
         check();
         state.words.push(...result.words);
-        state.untimed.push(...result.untimed);
+        state.incomplete=Boolean(state.incomplete||result.incomplete);
         state.gaps.push(...result.gaps);
       }
       if(!decoded)state.gaps.push([window.start,window.end]);
@@ -116,7 +138,7 @@ async function generateCaptions(){
     check();
     phase='ready';groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;
     updateTranscript();draw();document.body.classList.toggle('has-captions',groups.length>0);download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
-    status.textContent='Processed the full audio track ('+Math.ceil(duration)+'s). '+(groups.length?'Captions ready.':'No timed words found.')+(state.gaps.length?' Check caption coverage at '+state.gaps.map(([a,b])=>Math.floor(a)+'–'+Math.ceil(b)+'s').join(', ')+'.':'')+(state.untimed.length?' Recognized words without usable start times: '+state.untimed.join(' '):'');
+    status.textContent=!groups.length?'No timed speech found.':state.gaps.length||state.incomplete||state.untimed?.length?'Some speech could not be timed. Review the Words tab.':'Captions ready.';
   }catch(error){
     if(job===serial){phase='retry';btn.textContent='Retry captions'}
     if(job===serial)status.textContent='Stopped at '+Math.floor(checkpoint?.until??0)+'s. '+error.message+' Click Retry captions to continue.';
@@ -407,7 +429,7 @@ download.onclick=async()=>{
     const blob=new Blob(chunks,{type:recorder.mimeType});
     if(!blob.size)throw Error('Encoder returned an empty video.');
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);
-    link.download=file.files[0].name.replace(/\.[^.]+$/,'')+'-captioned.'+(mime.includes('mp4')?'mp4':'webm');
+    link.download=activeFile.name.replace(/\.[^.]+$/,'')+'-captioned.'+(mime.includes('mp4')?'mp4':'webm');
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     status.textContent='Captioned video ready. Download started.';
   }catch(error){status.textContent='Download failed. '+error.message}
@@ -487,7 +509,7 @@ for(const button of document.querySelectorAll('[data-preset]')){
       color.value=color.dataset.color==='hero'?presetColors[look]:'#ffffff';
       color.dispatchEvent(new Event('input',{bubbles:true}));
     }
-    if(!file.files.length){
+    if(!activeFile){
       layer.classList.add('measured');
       layer.replaceChildren();
       for(const [cls,text] of [['small','apne'],['hero','school'],['small','me']]){
@@ -518,8 +540,8 @@ function clearArt(){
 }
 function paintCurrent(ctx,w,h){
   const a=selectedArt??legacyArt();
-  const t=file.files.length?v.currentTime:sampleTime;
-  const list=file.files.length?groups:[sampleGroup(a)];
+  const t=activeFile?v.currentTime:sampleTime;
+  const list=activeFile?groups:[sampleGroup(a)];
   let i=list.findIndex((g,n)=>t>=g.words[0].timestamp[0] && t<Math.min(g.words.at(-1).timestamp[1]+.1,list[n+1]?.words[0].timestamp[0]??Infinity));
   const setting=(kind,role)=>document.querySelector('[data-'+kind+'="'+role+'"]').value;
   const cross=custom()&&Object.values(config).some(c=>c.leave===9);
@@ -608,13 +630,13 @@ function refreshMotion(){
 function syncMotion(){
   art.hidden=!(custom()||selectedArt);layer.hidden=!art.hidden;active=-2;
   if(art.hidden)draw();else paintPreview();
-  $('#replayMotion').hidden=!!file.files.length;
+  $('#replayMotion').hidden=!!activeFile;
 }
-function enableMotion(){$('#motionOn').checked=true;syncMotion();if(!file.files.length)replaySample()}
+function enableMotion(){$('#motionOn').checked=true;syncMotion();if(!activeFile)replaySample()}
 function replaySample(){
   cancelAnimationFrame(replayFrame);
   const start=performance.now();
-  function tick(now){if(file.files.length)return;const elapsed=(now-start)/1000;sampleTime=elapsed<3.05?elapsed:Math.max(.6,sampleGroup(selectedArt??legacyArt()).words.length-.4);paintPreview();if(elapsed<3.05)replayFrame=requestAnimationFrame(tick)}
+  function tick(now){if(activeFile)return;const elapsed=(now-start)/1000;sampleTime=elapsed<3.05?elapsed:Math.max(.6,sampleGroup(selectedArt??legacyArt()).words.length-.4);paintPreview();if(elapsed<3.05)replayFrame=requestAnimationFrame(tick)}
   replayFrame=requestAnimationFrame(tick);
 }
 roleSelect.onchange=refreshMotion;$('#motionOn').onchange=syncMotion;
@@ -648,7 +670,7 @@ function applyStyle(src){
   document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed','false'));
   for(const b of $('#styleGallery').children)b.setAttribute('aria-pressed',String(b.dataset.name===s.name));
   Promise.all([s.art.normal,s.art.focus,s.art.accent||s.art.normal].map(f=>document.fonts.load(font(f,40)))).then(paintPreview);
-  if(!file.files.length)replaySample();
+  if(!activeFile)replaySample();
 }
 function snapshot(){
   const value=s=>Number($(s).value);
@@ -762,7 +784,7 @@ v.addEventListener('timeupdate',()=>{
 });
 v.addEventListener('loadedmetadata',()=>{
 
- $('#projectTitle').textContent=file.files[0]?.name||'Untitled project';
+ $('#projectTitle').textContent=activeFile?.name||'Untitled project';
 });
 $('#replaceVideo').onclick=()=>file.click();
 $('#browse').onclick=()=>{gallery();$('#searchStyles').value='';$('#libraryDialog').showModal()};
@@ -831,7 +853,7 @@ async function resumeEditor(id){
     btn.textContent=phase==='retry'?'Retry captions':'Regenerate captions';
     const tab=Array.from(panelButtons).find(b=>b.getAttribute('aria-controls')===state.panel);
     if(tab)tab.click();
-    status.textContent=state.message;
+    status.textContent=state.message?.startsWith('Processed the full audio track')?(state.message.includes('Check caption coverage')||state.message.includes('Recognized words')?'Some speech could not be timed. Review the Words tab.':'Captions ready.'):state.message;
     const job=serial;
     v.addEventListener('loadedmetadata',()=>{if(serial===job&&Number.isFinite(v.duration)){v.currentTime=Math.min(state.time||0,v.duration);draw()}},{once:true});
   }finally{restoring=false}
