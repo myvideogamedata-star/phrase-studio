@@ -66,3 +66,38 @@ body:not(.has-captions) .workspace aside{visibility:hidden}
 #quick button,#styleGallery button{min-width:0;line-height:1.35}
 #quick canvas,#styleGallery canvas{aspect-ratio:5/3;height:auto;margin-bottom:7px}
 @media(max-width:560px){#libraryDialog #styleGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}}
+
+#choices .wordEditor{display:inline-block;position:static;opacity:1;height:1.9em;width:auto;max-width:100%;padding:0 .35em;border:1px solid #50584b;border-radius:6px;background:white;color:inherit;font:inherit;vertical-align:baseline}
+.has-video .preview{position:relative}
+#busyPanel{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#f5f5f0d9;border-radius:16px;padding:16px}
+.busyCard{width:min(100%,340px);padding:26px;text-align:center;border:1px solid #dedfd7;border-radius:18px;background:white;box-shadow:0 10px 32px #171a180d;display:grid;gap:12px}
+.busyCard strong{font:700 clamp(19px,2vw,25px) var(--heading);letter-spacing:-.04em}
+.busyCard span{color:#555e53;font-size:14px}.busyCard progress{width:100%;height:7px;accent-color:#374530}
+#advanced details{margin:0 0 8px;padding:0 15px;border:1px solid #dee0d9;border-radius:12px;background:white}
+#advanced summary{padding:14px 0;font-size:15px;list-style:none;display:flex;align-items:center;justify-content:space-between}
+#advanced summary::-webkit-details-marker{display:none}
+#advanced summary::after{content:'+';font-weight:400;color:#61675d}
+#advanced details[open]>summary::after{content:'−'}
+#advanced details[open]{padding-bottom:12px}
+#advanced details[open]>summary{border-bottom:1px solid #eeefe9;margin-bottom:8px}
+#advanced .field{min-height:42px;gap:10px}
+#advanced select,#advanced input[type=number]{max-width:60%;min-width:0;color:#262b24;background:#f5f6f2;border:1px solid #d9ddd4;border-radius:8px;padding:7px 8px;font:inherit}
+#advanced .saveRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+.has-video main{grid-template-rows:minmax(0,1fr);padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.has-video .workspace{grid-template-rows:minmax(0,1fr)}
+.has-video aside>section{height:100%;box-sizing:border-box;scroll-padding-bottom:24px}
+.has-video #advanced{padding-bottom:12px}
+@media(max-width:760px){.has-video .workspace{grid-template-rows:minmax(0,.9fr) minmax(0,1fr)}}
+#saveDialog{width:min(410px,calc(100vw - 32px));max-height:90dvh;overflow:auto}
+#saveHeading{margin:0 0 20px;font:700 24px var(--heading)}
+#saveForm label{display:block;background:none;color:inherit;padding:0 0 7px;font-size:14px}
+#presetName{position:static;opacity:1;width:100%;height:44px;padding:0 12px;color:inherit;background:white;border:1px solid #c8cdc3;border-radius:9px;font:inherit}
+.saveActions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#cancelSave{background:#e9ebe5;color:#232622}
+#saveError:empty{display:none}
+#draftWarning{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:15;margin:0;background:#252723;color:white;padding:8px 14px;border-radius:10px;font-size:14px}
+#choices .editWordAction,#choices .wordEditRow button{min-height:40px;padding:5px 12px;border-radius:9px;font-weight:600}
+#choices .editWordAction,#choices .wordEditRow button:first-of-type{background:#262925;color:white}
+.wordEditRow{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%;vertical-align:middle}
+#choices .wordEditRow input{font-size:16px;min-height:40px}

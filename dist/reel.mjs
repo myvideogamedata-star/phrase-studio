@@ -19,4 +19,10 @@ function select(dir){const old=current();old.v.onended=null;old.v.pause();old.v.
  const {v,c}=current();v.currentTime=0;v.muted=muted;v.onended=()=>select(1);$('#activeName').textContent=c.style;v.setAttribute('aria-label',c.scene+' — '+c.groups.flatMap(g=>g.words).map(w=>w.text).join(' '));playback()}
 $('#backReel').onclick=()=>select(-1);$('#nextReel').onclick=()=>select(1);$('#audioReel').onclick=()=>{muted=!muted;current().v.muted=muted;buttons()};$('#playReel').onclick=()=>{paused=!paused;playback()};
 new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;playback()}).observe($('.runway'));
+const split=$('#compareSplit');
+function setSplit(){
+  $('.runway').style.setProperty('--raw',split.value+'%');
+  split.setAttribute('aria-valuetext',split.value+' percent raw footage');
+}
+split.oninput=setSplit;setSplit();
 select(0);

@@ -1,3 +1,4 @@
+import {readDraft,writeDraft} from './draft.mjs';
 import {library} from './library.mjs';
 import {entrance,emphasis,dynamic,exit,combos,defaults} from './motion.mjs';
 import {arrangements,paint,font,sampleGroup} from './arrangements.mjs';
@@ -5,14 +6,33 @@ import {quietCut} from './segments.mjs';
 import {joinNumbers} from './numbers.mjs';
 const $=s=>document.querySelector(s),v=$('#video'),file=$('#file'),btn=$('#generate'),status=$('#status'),layer=$('.type'),choices=$('#choices');
 let url,groups=[],active=-1,worker,serial=0;
-file.onchange=()=>{const f=file.files[0];if(!f)return;$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");$('.timeline').hidden=true;$('.timeline').open=false;document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;generateCaptions()};
+let draftId,restoring=false,phase='processing',lastTimeSave=0;
+function persist(media){
+  if(!draftId||restoring)return;
+  const state={id:draftId,phase,groups,checkpoint,time:v.currentTime,style:snapshot(),original:originalStyle?.name,
+    legacy:selectedArt?null:layer.dataset.look||'default',arrangement:picker.value,motion:motion.value,
+    panel:document.querySelector('.rail [aria-pressed=true]')?.getAttribute('aria-controls'),message:status.textContent};
+  writeDraft(state,media).catch(()=>{$('#draftWarning').hidden=false});
+}
+file.onchange=()=>{
+  if(!file.files[0])return;
+  draftId=crypto.randomUUID();phase='processing';openVideo(file.files[0]);persist(file.files[0]);generateCaptions();
+};
+function openVideo(f){$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;}
+function busy(title,detail='',percent=null){
+  const panel=$('#busyPanel'),bar=$('#busyProgress');
+  panel.hidden=!title;
+  if(!title)return;
+  $('#busyTitle').textContent=title;$('#busyDetail').textContent=detail;
+  if(percent===null)bar.removeAttribute('value');else bar.value=percent;
+}
 let checkpoint, cancelJob;
 btn.onclick=generateCaptions;
 async function generateCaptions(){
   const job=serial;
   const selected=file.files[0];
   if(!selected||btn.disabled)return;
-  btn.textContent='Generating…';
+  phase='processing';persist();btn.textContent='Generating…';
   btn.disabled=true;
   download.hidden=true;
   let input;
@@ -20,7 +40,7 @@ async function generateCaptions(){
   cancelJob=()=>cancelled.abort();
   const check=()=>cancelled.signal.throwIfAborted();
   try{
-    status.textContent='Opening audio track…';
+    busy('Creating your captions','Preparing audio…');status.textContent='Opening audio track…';
     if(v.readyState<1)await new Promise((resolve,reject)=>{
       const events=new AbortController();
       const finish=(fn,arg)=>{events.abort();fn(arg)};
@@ -59,6 +79,7 @@ async function generateCaptions(){
       const window={start,left:start,right,end:right};
       check();
       status.textContent='Transcribing '+Math.floor(window.start)+'–'+Math.ceil(window.end)+'s of '+Math.ceil(duration)+'s…';
+      busy('Creating your captions','Transcribing audio · '+Math.floor(start)+' of '+Math.ceil(duration)+' seconds processed',100*start/duration);
       const offline=new OfflineAudioContext(1,Math.ceil((window.right-window.left)*16000),16000);
       let decoded=false;
       for await(const {buffer,timestamp} of (nativeAudio?[{buffer:nativeAudio,timestamp:0}]:sink.buffers(window.left,window.right))){
@@ -90,18 +111,18 @@ async function generateCaptions(){
         state.gaps.push(...result.gaps);
       }
       if(!decoded)state.gaps.push([window.start,window.end]);
-      state.until=window.end;
+      state.until=window.end;persist();
     }
     check();
-    groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;
-    updateTranscript();draw();document.body.classList.toggle('has-captions',groups.length>0);$('.timeline').hidden=!groups.length;download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
+    phase='ready';groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;
+    updateTranscript();draw();document.body.classList.toggle('has-captions',groups.length>0);download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
     status.textContent='Processed the full audio track ('+Math.ceil(duration)+'s). '+(groups.length?'Captions ready.':'No timed words found.')+(state.gaps.length?' Check caption coverage at '+state.gaps.map(([a,b])=>Math.floor(a)+'–'+Math.ceil(b)+'s').join(', ')+'.':'')+(state.untimed.length?' Recognized words without usable start times: '+state.untimed.join(' '):'');
   }catch(error){
-    if(job===serial){btn.textContent='Retry captions'}
+    if(job===serial){phase='retry';btn.textContent='Retry captions'}
     if(job===serial)status.textContent='Stopped at '+Math.floor(checkpoint?.until??0)+'s. '+error.message+' Click Retry captions to continue.';
   }finally{
     input?.dispose();
-    if(job===serial){worker?.terminate();worker=null;btn.disabled=false;cancelJob=null;}
+    if(job===serial){busy(null);worker?.terminate();worker=null;btn.disabled=false;cancelJob=null;persist();}
   }
 };
 const support=new Set('a the an is are one apne mein hai hain ho jayega banati my in of to it and that'.split(' '));
@@ -111,8 +132,7 @@ function frame(){draw();if(!v.paused)requestAnimationFrame(frame)}v.onplay=frame
 
 function updateTranscript(){
   choices.replaceChildren();
-  rebuildTimeline();
-  $('#hint').textContent=groups.length ? 'Select a word to preview and emphasize it. Bold words carry the emphasis.' : 'Generate captions to see each word and its duration.';
+  $('#hint').textContent=groups.length ? 'Tap a word to emphasize it. Choose Edit text to change its wording.' : 'Generate captions to see each word and its duration.';
   for(const group of groups){
     const section=document.createElement('section');
     const heading=document.createElement('h3');
@@ -128,7 +148,12 @@ function updateTranscript(){
       button.className='word';button.dataset.start=start;button.dataset.end=end;button.append(duration);
       button.classList.toggle('active',index===group.key);
       button.setAttribute('aria-pressed',String(index===group.key));
+      const editAction=document.createElement('button');
+      editAction.type='button';editAction.className='editWordAction';editAction.textContent='Edit text';
+      editAction.onclick=editWord;
       button.onclick=()=>{
+        choices.querySelector('.editWordAction')?.remove();
+        button.after(editAction);
         v.pause();
         choices.querySelector('.selected')?.classList.remove('selected');button.classList.add('selected');group.key=index;
         for(const item of section.querySelectorAll('button.word')){
@@ -139,7 +164,33 @@ function updateTranscript(){
         active=-2;
         draw();
       };
-      button.ondblclick=()=>{const text=prompt('Edit word',word.text.trim());if(text?.trim()){word.text=text.trim();active=-2;updateTranscript();draw()}};section.append(button,' ');
+      function editWord(){
+        v.pause();
+        const input=document.createElement('input');
+        input.className='wordEditor';input.value=word.text.trim();input.setAttribute('aria-label','Edit caption word');
+        input.size=Math.max(4,Math.min(24,input.value.length+1));
+        editAction.remove();
+        const row=document.createElement('span'),save=document.createElement('button'),cancel=document.createElement('button');
+        row.className='wordEditRow';save.type=cancel.type='button';save.textContent='Save';cancel.textContent='Cancel';
+        row.append(input,save,cancel);button.replaceWith(row);input.focus();input.select();
+        save.onclick=()=>finish(true,true);cancel.onclick=()=>finish(false,true);
+        let done=false;
+        function finish(save,focus){
+          if(done)return;
+          done=true;
+          if(save&&input.value.trim())word.text=input.value.trim();
+          button.firstChild.textContent=word.text.trim();row.replaceWith(button);
+          active=-2;draw();persist();if(focus)button.focus();
+        }
+        row.onfocusout=e=>{if(e.relatedTarget&&!row.contains(e.relatedTarget))finish(true,false)};
+        input.onkeydown=e=>{
+          if(e.isComposing)return;
+          if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();finish(e.key==='Enter',true)}
+        };
+      }
+      button.ondblclick=editWord;
+      button.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();editWord()}};
+      section.append(button,' ');
     });
     choices.append(section);
   }
@@ -287,6 +338,7 @@ download.onclick=async()=>{
   let stream,recorder,raf,sink,failed;
   v.pause();
   try{
+    busy('Exporting your video','Preparing the download…');
     if(!window.MediaRecorder)throw Error('Video export is unavailable in this browser.');
     const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     if(!mime)throw Error('This browser has no supported video encoder.');
@@ -318,6 +370,8 @@ download.onclick=async()=>{
     recorder.onerror=e=>{failed=e.error||Error('Encoder failed');stop()};
     const tick=()=>{
       renderExportFrame(ctx);
+      const percent=Math.round(100*v.currentTime/v.duration);
+      if($('#busyProgress').value!==percent)busy('Exporting your video',percent+'% rendered',percent);
       status.textContent='Rendering video · '+Math.round(100*v.currentTime/v.duration)+'%';
       if(v.ended)stop();else raf=requestAnimationFrame(tick);
     };
@@ -332,7 +386,7 @@ download.onclick=async()=>{
     status.textContent='Captioned video ready. Download started.';
   }catch(error){status.textContent='Download failed. '+error.message}
   finally{
-    cancelAnimationFrame(raf);v.pause();
+    busy(null);cancelAnimationFrame(raf);v.pause();
     if(recorder&&recorder.state!=='inactive')recorder.stop();
     stream?.getTracks().forEach(track=>track.stop());
     if(sink)audioGraph.source.disconnect(sink);
@@ -659,28 +713,24 @@ function props(){
   color.oninput=()=>{a.accentColor=color.value;paintPreview()};
 }
 $('#resetStyle').onclick=()=>{if(originalStyle)applyStyle(originalStyle);else applyStyle(library[0])};
+const saveDialog=$('#saveDialog'),presetName=$('#presetName');
 $('#saveStyle').onclick=()=>{
-  const name=prompt('Name your custom caption style');if(!name?.trim())return;
+  presetName.value='';$('#saveError').textContent='';saveDialog.showModal();presetName.focus();
+};
+$('#cancelSave').onclick=()=>saveDialog.close();
+$('#saveForm').onsubmit=e=>{
+  e.preventDefault();const name=presetName.value.trim();
+  if(!name){$('#saveError').textContent='Enter a preset name.';presetName.focus();return}
   const s={...snapshot(),name:name.trim(),category:'Custom'};const next=[...customStyles,s];
-  try{localStorage.setItem('phrase-styles-v1',JSON.stringify(next));customStyles=next;filterStyle='Custom';gallery();applyStyle(s);$('#styleNotice').textContent='Saved in this browser.'}
-  catch{$('#styleNotice').textContent='Browser storage is unavailable.'}
+  try{localStorage.setItem('phrase-styles-v1',JSON.stringify(next));customStyles=next;filterStyle='Custom';gallery();applyStyle(s);saveDialog.close();$('#styleNotice').textContent='Saved in this browser.'}
+  catch{$('#saveError').textContent='Could not save this preset. Check browser storage and try again.'}
 };
 document.querySelector('[aria-controls="style-panel"]').addEventListener('click',()=>{
   if(!$('#styleFilters').childElementCount)gallery();
 });
 
-function rebuildTimeline(){
- const box=$('#blocks');box.replaceChildren();
- if(!groups.length){box.textContent='Upload a video to see its caption segments.';return}
- for(const g of groups){
-  const block=document.createElement('button');block.textContent=g.words.map(w=>w.text.trim()).join(' ');
-  block.dataset.start=g.words[0].timestamp[0];block.dataset.end=g.words.at(-1).timestamp[1];
-  block.onclick=()=>{v.currentTime=Number(block.dataset.start);document.querySelector('[aria-controls="transcript"]').click()};
-  box.append(block);
- }
-}
 v.addEventListener('timeupdate',()=>{
- for(const el of document.querySelectorAll('#blocks button,#choices .word')){
+ for(const el of document.querySelectorAll('#choices .word')){
   el.classList.toggle('spoken',v.currentTime>=Number(el.dataset.start)&&v.currentTime<Number(el.dataset.end));
  }
 });
@@ -722,3 +772,40 @@ dropArea.ondrop=e=>{
   const transfer=new DataTransfer();transfer.items.add(clip);file.files=transfer.files;
   file.dispatchEvent(new Event('change',{bubbles:true}));
 };
+
+for(const event of ['click','input','change']){
+  document.addEventListener(event,e=>{
+    if(e.target.closest('.rail,#choices,#style-panel,#adjust,#libraryDialog')&&!e.target.closest('#searchStyles,.wordEditor'))persist();
+  });
+}
+v.addEventListener('timeupdate',()=>{
+  if(!v.paused&&performance.now()-lastTimeSave>2000){lastTimeSave=performance.now();persist()}
+});
+v.addEventListener('pause',()=>persist());
+v.addEventListener('seeked',()=>persist());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+
+async function resumeEditor(){
+  const entry=await readDraft();
+  if(!entry||serial||!entry.file)return;
+  const state=entry.state;
+  restoring=true;
+  try{
+    const transfer=new DataTransfer();transfer.items.add(entry.file);file.files=transfer.files;
+    draftId=state.id;openVideo(entry.file);phase=state.phase;groups=state.groups||[];checkpoint=state.checkpoint;
+    const base=[...library,...customStyles].find(s=>s.name===state.original);
+    applyStyle({...state.style,name:base?.name||'Custom'});originalStyle=base||originalStyle;
+    if(state.legacy){clearArt();layer.dataset.look=state.legacy}
+    picker.value=state.arrangement;const index=modes.findIndex(b=>b.dataset.mode===state.motion);if(index>=0)selectMotion(index);
+    syncMotion();updateTranscript();document.body.classList.toggle('has-captions',groups.length>0);
+    download.hidden=!groups.length||phase==='processing';
+    btn.textContent=phase==='retry'?'Retry captions':'Regenerate captions';
+    const tab=Array.from(panelButtons).find(b=>b.getAttribute('aria-controls')===state.panel);
+    if(tab)tab.click();
+    status.textContent=state.message;
+    const job=serial;
+    v.addEventListener('loadedmetadata',()=>{if(serial===job&&Number.isFinite(v.duration)){v.currentTime=Math.min(state.time||0,v.duration);draw()}},{once:true});
+  }finally{restoring=false}
+  if(phase==='processing')generateCaptions();
+}
+resumeEditor().catch(()=>{$('#draftWarning').hidden=false});
