@@ -1,5 +1,4 @@
-import {captionWords} from './segments.mjs';
-import {audibleGaps} from './windows.mjs';
+import {recognizeWindow} from './windows.mjs';
 let recognizer;
 self.onmessage=async({data:{audio,window}})=>{
   try{
@@ -9,8 +8,10 @@ self.onmessage=async({data:{audio,window}})=>{
       env.backends.onnx.wasm.numThreads=1;
       recognizer=await pipeline('automatic-speech-recognition','Xenova/whisper-tiny');
     }
-    const output=await recognizer(audio,{language:'english',task:'transcribe',return_timestamps:'word'});
-    const result=captionWords(output.chunks??[],window.start,window.end);
-    self.postMessage({...result,gaps:audibleGaps(audio,window,result.words)});
+    const result=await recognizeWindow(audio,{...window,right:window.end},async samples=>{
+      const output=await recognizer(samples,{language:'english',task:'transcribe',return_timestamps:'word'});
+      return output.chunks??[];
+    });
+    self.postMessage(result);
   }catch(error){self.postMessage({error:error.message})}
 };
