@@ -2,7 +2,7 @@ import {animatedText} from './motion.mjs';
 // Fonts are listed in display order: supporting words, then the focus word.
 const rows = [
 ['Center Keyword','Poppins:500','Anton','center',2.5,'#ffda38','you need to|STOP|wasting time'],
-['Type Stairs','Outfit:700','Playfair Display:700i','stairs',1.8,'#ffffff',"i’m|back|with"],
+['Type Stairs','Outfit:700','Playfair Display:700i','stairs',1.8,'#ffffff',"take|one|step"],
 ['Heavy Punch','Manrope:700','Archivo Black','center',1.2,'#ffffff','this is|EVERYTHING|you need'],
 ['Center Hand','DM Sans:500','Caveat:700','center',2,'#ff3448','tum ek|video|banao'],
 ['Condensed Stack','Bebas Neue','Anton','left',2.2,'#c8fa35','PURE|KINETIC|ENERGY'],
@@ -18,18 +18,18 @@ const rows = [
 ['Bottom Heavy','Outfit:500','Outfit:900','bottom',2.5,'#ffffff','you are|ENOUGH|'],
 ['Ink Underline','Kalam','Kalam:700','underline',1.5,'#ffffff','the|algorithm|knows'],
 ['Offset Headline','DM Sans:500','Archivo Black','stairs',2,'#ff8052',"it’s|TIME|to change"],
-['Slab Tags','Roboto Slab:500','Roboto Slab:800','tags',1,'#ffffff',"i’m|back|with"],
+['Slab Tags','Roboto Slab:500','Roboto Slab:800','tags',1,'#ffffff',"made|by|hand"],
 ['Neon Stack','Space Grotesk:500','Sora:800','glow',2.2,'#51eaff','this is|MAGIC|'],
 ['Rounded Script','Plus Jakarta Sans:500','Pacifico','center',2,'#ffacd8','make it|beautiful|again'],
 ['Achievement Stack','Oswald:700','Anton','left',2.2,'#ffd634','ONE|MILLION|VIEWS'],
-['Pill Beat','DM Sans:500','DM Sans:700','pills',1,'#29df8b',"i’m|back|with"],
+['Pill Beat','DM Sans:500','DM Sans:700','pills',1,'#29df8b',"find|your|rhythm"],
 ['Weight Contrast','Urbanist:500','Urbanist:900','center',1.5,'#ffffff','you deserve|BETTER|than this'],
 ['Display Offset','Cabinet Grotesk:500','Clash Display:700','stairs',2,'#dbff51','think|BIGGER|dream more'],
 ['Marker Scatter','Inter:500','Permanent Marker','scatter',1.8,'#ffb041','what a|Crazy|idea'],
-['Active Block','Poppins:600','Poppins:800','block',1,'#21dc83',"i’m|back|with"],
+['Active Block','Poppins:600','Poppins:800','block',1,'#21dc83',"make|it|count"],
 ['Spaced Serif','Manrope:500','Fraunces:900i','airy',2,'#ffdaaa','the art of|Living|slowly'],
 ['Growing Stack','Montserrat:500','Archivo Black','grow',2.2,'#ffffff','small steps|BIG|RESULTS'],
-['Clean Karaoke','Outfit:500','Outfit:700','karaoke',1,'#20e489',"i’m|back|with"],
+['Clean Karaoke','Outfit:500','Outfit:700','karaoke',1,'#20e489',"follow|the|beat"],
 ['Cinema Signature','Anton','Great Vibes','signature',1.8,'#ffd28e','THIS IS YOUR|Moment|']
 ];
 export const arrangements=rows.map(([name,normal,focus,layout,ratio,color,sample])=>({name,normal,focus,layout,ratio,color,sample}));

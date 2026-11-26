@@ -60,3 +60,9 @@ body:not(.has-captions) .workspace aside{visibility:hidden}
  .has-video:not(.has-captions) .workspace{grid-template-rows:minmax(0,1fr) 0}
  .has-video .workspace aside{gap:6px}
 }
+
+#libraryDialog{width:min(1200px,95vw);padding:clamp(14px,2vw,28px)}
+#libraryDialog #styleGallery{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:18px 14px}
+#quick button,#styleGallery button{min-width:0;line-height:1.35}
+#quick canvas,#styleGallery canvas{aspect-ratio:5/3;height:auto;margin-bottom:7px}
+@media(max-width:560px){#libraryDialog #styleGallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}}
