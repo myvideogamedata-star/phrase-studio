@@ -115,3 +115,5 @@ html:has(body.has-video){height:100%;overflow:clip}body.has-video{margin:0;max-h
 #projectList button{display:grid;gap:3px;text-align:left;background:#fff;color:#272a26;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
 #projectList small{font-weight:400;color:#5b6059}
 @media(max-width:600px){.has-video header{height:auto;min-height:60px;flex-wrap:wrap;gap:5px;padding-block:6px}.has-video #previousProjects{font-size:13px;padding:7px}.has-video .uploadTop{margin-left:0}}
+
+#uploadNotice:not([hidden]){position:fixed;z-index:30;top:4rem;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#262725;color:white;padding:12px 18px;border-radius:12px;text-align:center}
