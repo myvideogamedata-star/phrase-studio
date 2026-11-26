@@ -101,3 +101,17 @@ body:not(.has-captions) .workspace aside{visibility:hidden}
 #choices .editWordAction,#choices .wordEditRow button:first-of-type{background:#262925;color:white}
 .wordEditRow{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;max-width:100%;vertical-align:middle}
 #choices .wordEditRow input{font-size:16px;min-height:40px}
+
+/* Keep the transcript header, video and navigation outside the word scroller. */
+.has-video .workspace aside{position:static;overflow:hidden}
+.has-video #transcript:not([hidden]){display:flex;flex-direction:column;overflow:hidden!important;min-height:0;padding-bottom:0}
+#transcript>h2,#transcript>#hint{flex:none}
+.has-video #choices{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding-bottom:16px;overflow-wrap:anywhere}
+.has-video .workspace,.has-video main{min-width:0}
+html:has(body.has-video){height:100%;overflow:clip}body.has-video{margin:0;max-height:100dvh}
+#previousProjects,#closeProjects{background:white;color:#242824;border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+#projectDialog{width:min(500px,94vw);max-height:82dvh;overflow:auto}
+#projectDialog h2{margin:0}#projectList{display:grid;gap:8px}
+#projectList button{display:grid;gap:3px;text-align:left;background:#fff;color:#272a26;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+#projectList small{font-weight:400;color:#5b6059}
+@media(max-width:600px){.has-video header{height:auto;min-height:60px;flex-wrap:wrap;gap:5px;padding-block:6px}.has-video #previousProjects{font-size:13px;padding:7px}.has-video .uploadTop{margin-left:0}}

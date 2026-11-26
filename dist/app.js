@@ -1,4 +1,4 @@
-import {readDraft,writeDraft} from './draft.mjs';
+import {listProjects,readDraft,writeDraft} from './draft.mjs';
 import {library} from './library.mjs';
 import {entrance,emphasis,dynamic,exit,combos,defaults} from './motion.mjs';
 import {arrangements,paint,font,sampleGroup} from './arrangements.mjs';
@@ -130,10 +130,37 @@ function compose(words){let out=[],g;for(const w of words){let p=g?.words.at(-1)
 function draw(){if(selectedArt||custom()){paintPreview();return}if(!groups.length)return;const t=v.currentTime,i=groups.findIndex((g,n)=>t>=g.words[0].timestamp[0]&&t<Math.min(g.words.at(-1).timestamp[1]+.1,groups[n+1]?.words[0].timestamp[0]??Infinity));if(i!==active){active=i;layer.replaceChildren();if(i>=0){const g=groups[i];for(const [a,b,cls] of [[0,g.key,'small'],[g.key,g.key+1,'hero'],[g.key+1,g.words.length,'small']]){const row=document.createElement('div');row.className=cls;for(const w of g.words.slice(a,b)){const s=document.createElement('span');s.textContent=w.text.trim();if(row.childNodes.length)row.append(' ');s.dataset.start=w.timestamp[0];row.append(s)}layer.append(row)}fitCaption()}}for(const s of layer.querySelectorAll('span'))paintWord(s,t)}
 function frame(){draw();if(!v.paused)requestAnimationFrame(frame)}v.onplay=frame;v.onseeked=draw;
 
+let transcriptObserver;
 function updateTranscript(){
+  transcriptObserver?.disconnect();
   choices.replaceChildren();
+  choices.scrollTop=0;
   $('#hint').textContent=groups.length ? 'Tap a word to emphasize it. Choose Edit text to change its wording.' : 'Generate captions to see each word and its duration.';
-  for(const group of groups){
+  // Reserve space for each batch so the scrollbar can reach the entire recording.
+  // Replace distant batches with measured spacers to bound the live word controls.
+  const batchSize=16;
+  transcriptObserver=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting&&!target.childElementCount){
+        const start=Number(target.dataset.startGroup);
+        target.style.height='';
+        target.append(...groups.slice(start,start+batchSize).map(transcriptRow));
+      }else if(!isIntersecting&&target.childElementCount&&!target.contains(document.activeElement)){
+        const height=target.offsetHeight;
+        if(height){target.style.height=height+'px';target.replaceChildren()}
+      }
+    }
+  },{root:choices,rootMargin:'400px 0px'});
+  const batches=document.createDocumentFragment();
+  for(let start=0;start<groups.length;start+=batchSize){
+    const batch=document.createElement('div');
+    batch.dataset.startGroup=start;
+    batch.style.height=Math.min(batchSize,groups.length-start)*78+'px';
+    batches.append(batch);transcriptObserver.observe(batch);
+  }
+  choices.append(batches);
+}
+function transcriptRow(group){
     const section=document.createElement('section');
     const heading=document.createElement('h3');
     const start=group.words[0].timestamp[0];
@@ -192,8 +219,7 @@ function updateTranscript(){
       button.onkeydown=e=>{if(e.key==='F2'){e.preventDefault();editWord()}};
       section.append(button,' ');
     });
-    choices.append(section);
-  }
+    return section;
 }
 
 const stage = $('.stage');
@@ -785,9 +811,12 @@ v.addEventListener('pause',()=>persist());
 v.addEventListener('seeked',()=>persist());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
 
-async function resumeEditor(){
-  const entry=await readDraft();
-  if(!entry||serial||!entry.file)return;
+async function resumeEditor(id){
+  const started=serial;
+  const entry=await readDraft(id);
+  if(!entry||started!==serial||!entry.file)return;
+  if(id){persist();v.pause();busy(null);await writeDraft(entry.state,null,true)}
+
   const state=entry.state;
   restoring=true;
   try{
@@ -809,3 +838,25 @@ async function resumeEditor(){
   if(phase==='processing')generateCaptions();
 }
 resumeEditor().catch(()=>{$('#draftWarning').hidden=false});
+
+const projectDialog=$('#projectDialog'),projectList=$('#projectList');
+$('#previousProjects').onclick=async()=>{
+  v.pause();projectDialog.showModal();projectList.textContent='Loading projects…';
+  try{
+    const projects=await listProjects();projectList.replaceChildren();
+    if(!projects.length)projectList.textContent='Upload a video to start your first project.';
+    for(const project of projects){
+      const button=document.createElement('button'),name=document.createElement('strong'),detail=document.createElement('small');
+      button.type='button';name.textContent=project.name;detail.textContent=(project.id===draftId?'Current · ':'')+new Date(project.updated).toLocaleString();
+      button.append(name,detail);projectList.append(button);
+      button.onclick=async()=>{
+        if(project.id===draftId){projectDialog.close();return}
+        projectList.inert=true;
+        try{await resumeEditor(project.id);projectDialog.close()}
+        catch{projectList.textContent='Could not open this project. Close and try again.'}
+        finally{projectList.inert=false}
+      };
+    }
+  }catch{projectList.textContent='Browser storage is unavailable.'}
+};
+$('#closeProjects').onclick=()=>projectDialog.close();
