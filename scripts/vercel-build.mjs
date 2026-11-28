@@ -2,8 +2,7 @@
 import { readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-const origin = new URL(process.env.SITE_ORIGIN || (domain ? 'https://' + domain : 'http://localhost')).origin;
+const origin = 'https://www.shortsagents.com';
 const original = 'https://phrase-studio.myvideogamedata.chatgpt.site';
 const preview = process.env.VERCEL_ENV === 'preview';
 async function configure(directory) {
