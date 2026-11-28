@@ -57,3 +57,12 @@ export async function writeDraft(state,file,activate=false){
     tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
   });
 }
+
+export async function renameProject(id,name){
+  const db=await database();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('projects','readwrite'),store=tx.objectStore('projects'),request=store.get(id);
+    request.onsuccess=()=>{if(request.result)store.put({...request.result,name})};
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+}

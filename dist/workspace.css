@@ -117,3 +117,13 @@ html:has(body.has-video){height:100%;overflow:clip}body.has-video{margin:0;max-h
 @media(max-width:600px){.has-video header{height:auto;min-height:60px;flex-wrap:wrap;gap:5px;padding-block:6px}.has-video #previousProjects{font-size:13px;padding:7px}.has-video .uploadTop{margin-left:0}}
 
 #uploadNotice:not([hidden]){position:fixed;z-index:30;top:4rem;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:#262725;color:white;padding:12px 18px;border-radius:12px;text-align:center}
+
+.previewActions{flex-wrap:wrap;gap:.6rem}
+.homeLink{color:inherit;text-decoration:none;padding:8px 14px;border:1px solid #ddd;border-radius:10px}
+body:not(.has-video){overflow-y:auto}
+#history{text-align:left;margin:42px auto 0;max-width:640px;padding:0 16px 32px}
+.historyFilters,.projectRow,.projectRow form{display:flex;gap:8px;align-items:center}
+#history input,#history select{padding:9px;border:1px solid #ccc;border-radius:9px;background:white;color:#222}
+#history input,.projectRow form{flex:1;min-width:0}
+#history h3{margin:20px 0 6px;font-size:.85rem;color:#63665e}
+.projectRow{border-bottom:1px solid #ddd;padding:6px 0}.projectRow button{background:transparent;color:#212521}.projectRow>button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}

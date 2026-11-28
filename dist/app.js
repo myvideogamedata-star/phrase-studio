@@ -1,4 +1,4 @@
-import {listProjects,readDraft,writeDraft} from './draft.mjs';
+import {renameProject,listProjects,readDraft,writeDraft} from './draft.mjs';
 import {library} from './library.mjs';
 import {entrance,emphasis,dynamic,exit,combos,defaults} from './motion.mjs';
 import {arrangements,paint,font,sampleGroup} from './arrangements.mjs';
@@ -7,6 +7,7 @@ import {joinNumbers} from './numbers.mjs';
 const $=s=>document.querySelector(s),v=$('#video'),file=$('#file'),btn=$('#generate'),status=$('#status'),layer=$('.type'),choices=$('#choices');
 let url,groups=[],active=-1,worker,serial=0;
 let draftId,restoring=false,phase='processing',lastTimeSave=0;
+let projectName='';
 function persist(media){
   if(!draftId||restoring)return;
   const state={id:draftId,phase,groups,checkpoint,time:v.currentTime,style:snapshot(),original:originalStyle?.name,
@@ -37,10 +38,10 @@ file.onchange=async()=>{
   try{
     await videoDuration(clip);
     if(request!==selection)return;
-    draftId=crypto.randomUUID();phase='processing';openVideo(clip);persist(clip);generateCaptions();
+    draftId=crypto.randomUUID();phase='processing';openVideo(clip);window.shortAgentsEvent?.("video_upload_success");persist(clip);generateCaptions();
   }catch(error){if(request===selection){notice.textContent=error.message;notice.hidden=false}}
 };
-function openVideo(f){activeFile=f;++selection;$('#uploadNotice').hidden=true;$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;}
+function openVideo(f){history.replaceState(null,'',location.pathname);projectName=f.name;activeFile=f;++selection;$('#uploadNotice').hidden=true;$('#welcome').hidden=true;$('.workspace').hidden=false;document.body.classList.add("has-video");document.body.classList.remove("has-captions");document.querySelector('[aria-controls="style-panel"]').click();serial++;cancelJob?.();checkpoint=null;download.hidden=true;worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.src=url;v.hidden=false;btn.hidden=false;btn.disabled=false;$('.badge').hidden=true;layer.replaceChildren();choices.replaceChildren();groups=[];active=-1;updateTranscript();status.textContent=f.name;}
 function busy(title,detail='',percent=null){
   const panel=$('#busyPanel'),bar=$('#busyProgress');
   panel.hidden=!title;
@@ -124,7 +125,7 @@ async function generateCaptions(){
           cancelled.signal.addEventListener('abort',abort,{once:true});
           const finish=()=>cancelled.signal.removeEventListener('abort',abort);
           worker.onerror=e=>{finish();reject(Error(e.message||'Speech worker stopped'))};
-          worker.onmessage=({data})=>{if(data.status){status.textContent=data.status;return}finish();data.error?reject(Error(data.error)):resolve(data)};
+          worker.onmessage=({data})=>{if(data.status){status.textContent=data.status;busy('Creating your captions',data.status);return}finish();data.error?reject(Error(data.error)):resolve(data)};
           worker.postMessage({audio,window},[audio.buffer]);
         });
         check();
@@ -136,7 +137,7 @@ async function generateCaptions(){
       state.until=window.end;persist();
     }
     check();
-    phase='ready';groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;
+    phase='ready';groups=compose(joinNumbers(state.words));active=-2;v.currentTime=0;if(groups.length)window.shortAgentsEvent?.('caption_generation_success');
     updateTranscript();draw();document.body.classList.toggle('has-captions',groups.length>0);download.hidden=!groups.length;checkpoint=null;btn.textContent='Regenerate captions';
     status.textContent=!groups.length?'No timed speech found.':state.gaps.length||state.incomplete||state.untimed?.length?'Some speech could not be timed. Review the Words tab.':'Captions ready.';
   }catch(error){
@@ -430,7 +431,7 @@ download.onclick=async()=>{
     if(!blob.size)throw Error('Encoder returned an empty video.');
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);
     link.download=activeFile.name.replace(/\.[^.]+$/,'')+'-captioned.'+(mime.includes('mp4')?'mp4':'webm');
-    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    link.click();window.shortAgentsEvent?.("video_export_success");setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     status.textContent='Captioned video ready. Download started.';
   }catch(error){status.textContent='Download failed. '+error.message}
   finally{
@@ -784,7 +785,7 @@ v.addEventListener('timeupdate',()=>{
 });
 v.addEventListener('loadedmetadata',()=>{
 
- $('#projectTitle').textContent=activeFile?.name||'Untitled project';
+ $('#projectTitle').textContent=projectName||'Untitled project';
 });
 $('#replaceVideo').onclick=()=>file.click();
 $('#browse').onclick=()=>{gallery();$('#searchStyles').value='';$('#libraryDialog').showModal()};
@@ -843,7 +844,9 @@ async function resumeEditor(id){
   restoring=true;
   try{
     const transfer=new DataTransfer();transfer.items.add(entry.file);file.files=transfer.files;
-    draftId=state.id;openVideo(entry.file);phase=state.phase;groups=state.groups||[];checkpoint=state.checkpoint;
+    draftId=state.id;openVideo(entry.file);phase=state.phase;groups=state.groups||[];checkpoint=state.language&&state.language!=='english'?null:state.checkpoint;
+    const saved=(await listProjects()).find(p=>p.id===state.id);
+    projectName=saved?.name||entry.file.name;$('#projectTitle').textContent=projectName;
     const base=[...library,...customStyles].find(s=>s.name===state.original);
     applyStyle({...state.style,name:base?.name||'Custom'});originalStyle=base||originalStyle;
     if(state.legacy){clearArt();layer.dataset.look=state.legacy}
@@ -859,7 +862,41 @@ async function resumeEditor(id){
   }finally{restoring=false}
   if(phase==='processing')generateCaptions();
 }
-resumeEditor().catch(()=>{$('#draftWarning').hidden=false});
+
+let savedProjects=[];
+const list=$('#savedProjects');
+function renderHistory(){
+  list.replaceChildren();
+  const days=Number($('#projectPeriod').value),cutoff=new Date();
+  cutoff.setHours(0,0,0,0);cutoff.setDate(cutoff.getDate()-days+1);
+  const search=$('#projectSearch').value.trim().toLowerCase();
+  let lastDate='';
+  for(const project of savedProjects){
+    if(!project.name.toLowerCase().includes(search)||(days&&project.updated<cutoff))continue;
+    const date=new Date(project.updated),dateLabel=date.toLocaleDateString(undefined,{dateStyle:'long'});
+    if(lastDate!==dateLabel){const heading=document.createElement('h3');heading.textContent=lastDate=dateLabel;list.append(heading)}
+    const row=document.createElement('div'),open=document.createElement('button'),rename=document.createElement('button');
+    row.className='projectRow';open.textContent=project.name;rename.textContent='Rename';
+    open.onclick=()=>resumeEditor(project.id).catch(()=>{list.textContent='Could not open project.'});
+    rename.onclick=()=>{
+      const form=document.createElement('form'),input=document.createElement('input'),save=document.createElement('button'),cancel=document.createElement('button');
+      input.value=project.name;input.maxLength=100;input.required=true;input.ariaLabel='Project name';
+      save.textContent='Save';cancel.textContent='Cancel';cancel.type='button';cancel.onclick=renderHistory;
+      form.append(input,save,cancel);row.replaceChildren(form);input.select();
+      form.onsubmit=async e=>{e.preventDefault();const name=input.value.trim();if(!name)return;
+        try{await renameProject(project.id,name);project.name=name;renderHistory()}catch{input.setCustomValidity('Could not save. Try again.');input.reportValidity()}};
+    };
+    row.append(open,rename);list.append(row);
+  }
+  if(!list.childElementCount)list.textContent=savedProjects.length?'No matching projects.':'Your saved projects will appear here.';
+}
+$('#projectSearch').oninput=$('#projectPeriod').onchange=renderHistory;
+document.querySelector('.homeLink').onclick=()=>persist();
+async function startEditor(){
+  if(!new URLSearchParams(location.search).has('home'))await resumeEditor();
+  if(!activeFile){savedProjects=await listProjects();renderHistory()}
+}
+startEditor().catch(()=>{$('#draftWarning').hidden=false});
 
 const projectDialog=$('#projectDialog'),projectList=$('#projectList');
 $('#previousProjects').onclick=async()=>{
